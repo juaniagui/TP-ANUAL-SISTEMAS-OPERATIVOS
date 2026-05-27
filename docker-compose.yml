@@ -1,0 +1,122 @@
+services:
+  # Servicio de Memoria
+  memoria:
+    build:
+      context: .
+      dockerfile: ./memoria/Dockerfile
+    container_name: tpso2c-memoria
+    environment:
+      - SERVICE_NAME=Memoria
+      - SERVICE_PORT=3062
+    ports:
+      - "3062:3062"
+    volumes:
+      - ./scripprueba:/app/scripprueba
+      - ./memoria/logs:/app/logs
+    networks:
+      - tpso2c-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3062/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+
+  # Servicio de FileSystem
+  filesystem:
+    build:
+      context: .
+      dockerfile: ./filesystem/Dockerfile
+    container_name: tpso2c-filesystem
+    environment:
+      - SERVICE_NAME=FileSystem
+      - SERVICE_PORT=3063
+    ports:
+      - "3063:3063"
+    volumes:
+      - ./filesystem/logs:/app/logs
+      - ./mount_dir:/app/mount_dir
+    depends_on:
+      memoria:
+        condition: service_healthy
+    networks:
+      - tpso2c-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3063/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+
+  # Servicio de Kernel
+  kernel:
+    build:
+      context: .
+      dockerfile: ./kernel/Dockerfile
+    container_name: tpso2c-kernel
+    environment:
+      - SERVICE_NAME=Kernel
+      - SERVICE_PORT=3061
+      - TEST_NUMBER=1
+    ports:
+      - "3061:3061"
+    volumes:
+      - ./kernel/logs:/app/logs
+      - ./scripprueba:/app/scripprueba
+    depends_on:
+      memoria:
+        condition: service_healthy
+      filesystem:
+        condition: service_healthy
+      cpu:
+        condition: service_healthy
+    networks:
+      - tpso2c-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3061/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+
+  # Servicio de CPU
+  cpu:
+    build:
+      context: .
+      dockerfile: ./cpu/Dockerfile
+    container_name: tpso2c-cpu
+    environment:
+      - SERVICE_NAME=CPU
+      - SERVICE_PORT=3064
+    ports:
+      - "3064:3064"
+    volumes:
+      - ./cpu/logs:/app/logs
+    networks:
+      - tpso2c-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3064/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+
+  # Servidor web frontend
+  web:
+    build:
+      context: .
+      dockerfile: ./web/Dockerfile
+    container_name: tpso2c-web
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./web:/app
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks:
+      - tpso2c-network
+    depends_on:
+      - memoria
+      - filesystem
+      - kernel
+      - cpu
+
+networks:
+  tpso2c-network:
+    driver: bridge

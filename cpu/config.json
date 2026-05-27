@@ -1,0 +1,9 @@
+{
+    "ip": "0.0.0.0",
+    "ip_memory": "memoria",
+    "port_memory": 3062,
+    "ip_kernel": "kernel",
+    "port_kernel": 3061,
+    "port": 3064,
+    "log_level": "DEBUG"
+}

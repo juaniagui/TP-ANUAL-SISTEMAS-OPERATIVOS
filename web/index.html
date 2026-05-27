@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TPSO2C - Monitor de Servicios</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Courier New', monospace;
+            background: #0d1117;
+            color: #c9d1d9;
+            overflow: hidden;
+        }
+
+        .container {
+            display: flex;
+            height: 100vh;
+            flex-direction: column;
+        }
+
+        header {
+            background: #1c2128;
+            border-bottom: 2px solid #30363d;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        h1 {
+            font-size: 24px;
+            color: #58a6ff;
+        }
+
+        .status-bar {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+        }
+
+        .service-status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+        }
+
+        .status-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #ff6b6b;
+            animation: pulse 2s infinite;
+        }
+
+        .status-dot.online {
+            background: #28a745;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .terminals-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            padding: 10px;
+            flex: 1;
+            min-height: 0;
+        }
+
+        .terminal {
+            display: flex;
+            flex-direction: column;
+            background: #0d1117;
+            border: 2px solid #30363d;
+            border-radius: 6px;
+            overflow: hidden;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+        }
+
+        .terminal-header {
+            background: #1c2128;
+            padding: 10px 15px;
+            border-bottom: 1px solid #30363d;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .terminal-title {
+            font-weight: bold;
+            color: #58a6ff;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .terminal-title .service-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .terminal-title .service-dot.online {
+            background: #28a745;
+            box-shadow: 0 0 10px #28a745;
+        }
+
+        .terminal-controls {
+            display: flex;
+            gap: 8px;
+        }
+
+        .terminal-btn {
+            background: none;
+            border: 1px solid #444c56;
+            color: #c9d1d9;
+            padding: 4px 8px;
+            cursor: pointer;
+            border-radius: 3px;
+            font-size: 12px;
+            transition: all 0.2s;
+        }
+
+        .terminal-btn:hover {
+            background: #21262d;
+            border-color: #58a6ff;
+            color: #58a6ff;
+        }
+
+        .terminal-output {
+            flex: 1;
+            padding: 12px;
+            overflow-y: auto;
+            font-size: 12px;
+            line-height: 1.5;
+            background: #0d1117;
+        }
+
+        .terminal-output::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .terminal-output::-webkit-scrollbar-track {
+            background: #0d1117;
+        }
+
+        .terminal-output::-webkit-scrollbar-thumb {
+            background: #30363d;
+            border-radius: 4px;
+        }
+
+        .terminal-output::-webkit-scrollbar-thumb:hover {
+            background: #444c56;
+        }
+
+        .log-line {
+            margin: 2px 0;
+            word-break: break-word;
+        }
+
+        .log-error {
+            color: #f85149;
+        }
+
+        .log-warning {
+            color: #ffa657;
+        }
+
+        .log-info {
+            color: #79c0ff;
+        }
+
+        .log-success {
+            color: #3fb950;
+        }
+
+        .log-debug {
+            color: #8b949e;
+        }
+
+        footer {
+            background: #1c2128;
+            border-top: 1px solid #30363d;
+            padding: 10px 20px;
+            text-align: right;
+            font-size: 12px;
+            color: #8b949e;
+        }
+
+        /* Responsive para pantallas pequeñas */
+        @media (max-width: 1024px) {
+            .terminals-container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Animación de carga */
+        .loader {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            margin-left: 5px;
+            border: 2px solid #30363d;
+            border-top: 2px solid #58a6ff;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🖥️ TPSO2C - Monitor de Servicios</h1>
+            <div class="status-bar">
+                <div class="service-status">
+                    <span class="status-dot" id="memoria-status"></span>
+                    <span>Memoria</span>
+                </div>
+                <div class="service-status">
+                    <span class="status-dot" id="cpu-status"></span>
+                    <span>CPU</span>
+                </div>
+                <div class="service-status">
+                    <span class="status-dot" id="kernel-status"></span>
+                    <span>Kernel</span>
+                </div>
+                <div class="service-status">
+                    <span class="status-dot" id="fs-status"></span>
+                    <span>FileSystem</span>
+                </div>
+            </div>
+        </header>
+
+        <div class="terminals-container">
+            <div class="terminal">
+                <div class="terminal-header">
+                    <span class="terminal-title">
+                        <span class="service-dot" id="memoria-dot"></span>
+                        Memoria (3062)
+                    </span>
+                    <div class="terminal-controls">
+                        <button class="terminal-btn" onclick="clearTerminal('memoria')">Limpiar</button>
+                        <button class="terminal-btn" onclick="downloadLogs('memoria')">Descargar</button>
+                    </div>
+                </div>
+                <div class="terminal-output" id="memoria"></div>
+            </div>
+
+            <div class="terminal">
+                <div class="terminal-header">
+                    <span class="terminal-title">
+                        <span class="service-dot" id="cpu-dot"></span>
+                        CPU (3064)
+                    </span>
+                    <div class="terminal-controls">
+                        <button class="terminal-btn" onclick="clearTerminal('cpu')">Limpiar</button>
+                        <button class="terminal-btn" onclick="downloadLogs('cpu')">Descargar</button>
+                    </div>
+                </div>
+                <div class="terminal-output" id="cpu"></div>
+            </div>
+
+            <div class="terminal">
+                <div class="terminal-header">
+                    <span class="terminal-title">
+                        <span class="service-dot" id="kernel-dot"></span>
+                        Kernel (3061)
+                    </span>
+                    <div class="terminal-controls">
+                        <button class="terminal-btn" onclick="clearTerminal('kernel')">Limpiar</button>
+                        <button class="terminal-btn" onclick="downloadLogs('kernel')">Descargar</button>
+                    </div>
+                </div>
+                <div class="terminal-output" id="kernel"></div>
+            </div>
+
+            <div class="terminal">
+                <div class="terminal-header">
+                    <span class="terminal-title">
+                        <span class="service-dot" id="fs-dot"></span>
+                        FileSystem (3063)
+                    </span>
+                    <div class="terminal-controls">
+                        <button class="terminal-btn" onclick="clearTerminal('filesystem')">Limpiar</button>
+                        <button class="terminal-btn" onclick="downloadLogs('filesystem')">Descargar</button>
+                    </div>
+                </div>
+                <div class="terminal-output" id="filesystem"></div>
+            </div>
+        </div>
+
+        <footer>
+            Última actualización: <span id="timestamp">--:--:--</span>
+        </footer>
+    </div>
+
+    <script>
+        const SERVICES = ['memoria', 'cpu', 'kernel', 'filesystem'];
+        const API_URL = '/api';
+        const HEALTH_PORTS = {
+            memoria: 3062,
+            kernel: 3061,
+            filesystem: 3063,
+            cpu: 3064,
+        };
+        const STATUS_IDS = {
+            memoria: 'memoria-status',
+            cpu: 'cpu-status',
+            kernel: 'kernel-status',
+            filesystem: 'fs-status',
+        };
+        const DOT_IDS = {
+            memoria: 'memoria-dot',
+            cpu: 'cpu-dot',
+            kernel: 'kernel-dot',
+            filesystem: 'fs-dot',
+        };
+
+        function colorizeLog(text) {
+            if (text.includes('ERROR') || text.includes('error')) {
+                return `<span class="log-error">${text}</span>`;
+            } else if (text.includes('WARN') || text.includes('warn')) {
+                return `<span class="log-warning">${text}</span>`;
+            } else if (text.includes('INFO') || text.includes('info')) {
+                return `<span class="log-info">${text}</span>`;
+            } else if (text.includes('DEBUG') || text.includes('debug')) {
+                return `<span class="log-debug">${text}</span>`;
+            } else if (text.includes('OK') || text.includes('Success')) {
+                return `<span class="log-success">${text}</span>`;
+            }
+            return text;
+        }
+
+        function addLog(service, message) {
+            const terminal = document.getElementById(service);
+            if (terminal) {
+                const line = document.createElement('div');
+                line.className = 'log-line';
+                line.innerHTML = colorizeLog(message);
+                terminal.appendChild(line);
+                terminal.scrollTop = terminal.scrollHeight;
+            }
+        }
+
+        function clearTerminal(service) {
+            const terminal = document.getElementById(service);
+            if (terminal) {
+                terminal.innerHTML = '';
+            }
+        }
+
+        function downloadLogs(service) {
+            const terminal = document.getElementById(service);
+            if (terminal) {
+                const logs = terminal.innerText;
+                const element = document.createElement('a');
+                element.setAttribute('href', 'data:text/plain;charset=utf-8,' + encodeURIComponent(logs));
+                element.setAttribute('download', `${service}-logs.txt`);
+                element.style.display = 'none';
+                document.body.appendChild(element);
+                element.click();
+                document.body.removeChild(element);
+            }
+        }
+
+        async function checkServiceHealth(service) {
+            try {
+                const response = await fetch(`http://localhost:${HEALTH_PORTS[service]}/health`, {
+                    method: 'GET'
+                });
+                return response.ok;
+            } catch {
+                return false;
+            }
+        }
+
+        async function updateStatus() {
+            for (const service of SERVICES) {
+                const isOnline = await checkServiceHealth(service);
+                const dot = document.getElementById(DOT_IDS[service]);
+                const status = document.getElementById(STATUS_IDS[service]);
+                
+                if (dot) {
+                    if (isOnline) {
+                        dot.classList.add('online');
+                    } else {
+                        dot.classList.remove('online');
+                    }
+                }
+                if (status) {
+                    if (isOnline) {
+                        status.classList.add('online');
+                    } else {
+                        status.classList.remove('online');
+                    }
+                }
+            }
+        }
+
+        async function fetchLogs() {
+            for (const service of SERVICES) {
+                try {
+                    const response = await fetch(`${API_URL}/logs/${service}`);
+                    if (response.ok) {
+                        const data = await response.json();
+                        if (data.logs) {
+                            const terminal = document.getElementById(service);
+                            if (terminal) {
+                                terminal.innerHTML = '';
+                                data.logs.forEach(log => {
+                                    const line = document.createElement('div');
+                                    line.className = 'log-line';
+                                    line.innerHTML = colorizeLog(log);
+                                    terminal.appendChild(line);
+                                });
+                                terminal.scrollTop = terminal.scrollHeight;
+                            }
+                        }
+                    }
+                } catch (error) {
+                    console.error(`Error fetching logs for ${service}:`, error);
+                }
+            }
+
+            // Actualizar timestamp
+            const now = new Date();
+            document.getElementById('timestamp').textContent = now.toLocaleTimeString();
+        }
+
+        // Inicializar
+        document.addEventListener('DOMContentLoaded', () => {
+            fetchLogs();
+            updateStatus();
+            
+            // Actualizar logs cada 2 segundos
+            setInterval(fetchLogs, 2000);
+            
+            // Actualizar estado cada 5 segundos
+            setInterval(updateStatus, 5000);
+
+            // Log inicial
+            SERVICES.forEach(service => {
+                addLog(service, `[${new Date().toLocaleTimeString()}] Iniciando monitor...`);
+            });
+        });
+    </script>
+</body>
+</html>

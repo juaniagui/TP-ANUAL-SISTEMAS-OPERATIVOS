@@ -1,0 +1,11 @@
+{
+    "ip": "0.0.0.0",
+    "port": 3063,
+    "ip_memory": "memoria",
+    "port_memory": 3062,
+    "mount_dir": "/app/mount_dir",
+    "block_size": 32,
+    "block_count": 200,
+    "block_access_delay": 1,
+    "log_level": "DEBUG"
+}

@@ -1,0 +1,23 @@
+{
+    "ip": "0.0.0.0",
+    "port": 3062,
+    "memory_size": 2048,
+    "instruction_path": "/app/scripprueba/",
+    "response_delay": 10,
+    "ip_kernel": "kernel",
+    "port_kernel": 3061,
+    "ip_cpu": "cpu",
+    "port_cpu": 3064,
+    "ip_filesystem": "filesystem",
+    "port_filesystem": 3063,
+    "scheme": "DINAMICAS",
+    "search_algorithm": "BEST",
+    "partitions": [
+        32,
+        16,
+        64,
+        128,
+        16
+    ],
+    "log_level": "TRACE"
+}
